@@ -195,9 +195,9 @@ where
     if sim > 0.7 {
         let prefix_length = a
             .into_iter()
-            .take(4)
             .zip(b)
             .take_while(|(a_elem, b_elem)| a_elem == b_elem)
+            .take(4)
             .count();
 
         sim + 0.1 * prefix_length as f64 * (1.0 - sim)
@@ -295,11 +295,14 @@ pub fn normalized_levenshtein(a: &str, b: &str) -> f64 {
 /// ```
 pub fn osa_distance(a: &str, b: &str) -> usize {
     let b_len = b.chars().count();
-    // 0..=b_len behaves like 0..b_len.saturating_add(1) which could be a different size
-    // this leads to significantly worse code gen when swapping the vectors below
-    let mut prev_two_distances: Vec<usize> = (0..b_len + 1).collect();
-    let mut prev_distances: Vec<usize> = (0..b_len + 1).collect();
-    let mut curr_distances: Vec<usize> = vec![0; b_len + 1];
+    let width = b_len + 1;
+    let mut rows = vec![0; width.saturating_mul(3)];
+    let (mut prev_two_distances, rest) = rows.split_at_mut(width);
+    let (mut prev_distances, mut curr_distances) = rest.split_at_mut(width);
+
+    for (j, cell) in prev_distances.iter_mut().enumerate() {
+        *cell = j;
+    }
 
     let mut prev_a_char = char::MAX;
     let mut prev_b_char = char::MAX;
@@ -617,11 +620,13 @@ where
     let mut last_row_id = HybridGrowingHashmapChar::<RowId>::default();
 
     let size = len2 + 2;
-    let mut fr = vec![max_val; size];
-    let mut r1 = vec![max_val; size];
-    let mut r: Vec<isize> = (max_val..max_val + 1)
-        .chain(0..(size - 1) as isize)
-        .collect();
+    let mut rows = vec![max_val; size.saturating_mul(3)];
+    let (fr, rest) = rows.split_at_mut(size);
+    let (mut r1, mut r) = rest.split_at_mut(size);
+
+    for (j, cell) in r[1..].iter_mut().enumerate() {
+        *cell = j as isize;
+    }
 
     for (i, ch1) in s1.enumerate().map(|(i, ch1)| (i + 1, ch1)) {
         mem::swap(&mut r, &mut r1);
